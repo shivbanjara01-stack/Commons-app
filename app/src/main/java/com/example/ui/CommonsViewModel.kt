@@ -142,7 +142,7 @@ class CommonsViewModel(
       )
       _isBusy.value = false
       result.onSuccess {
-        _snackbarMessage.value = "Welcome to Commons, ${it.displayName}!"
+        _snackbarMessage.value = "Welcome to Royal, ${it.displayName}!"
       }.onFailure { err ->
         _authError.value = err.message ?: "Could not create profile."
       }

@@ -267,7 +267,7 @@ private fun CreatePostSheet(
         Column {
           Text(currentUser.displayName, style = MaterialTheme.typography.titleMedium)
           Text(
-            "Posting to everyone in Commons",
+            "Posting to everyone in Royal",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

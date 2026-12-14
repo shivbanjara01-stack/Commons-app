@@ -75,6 +75,7 @@ import com.example.data.repository.MemberSummary
 import com.example.ui.CommonsViewModel
 import com.example.ui.components.AvatarStudioSheet
 import com.example.ui.components.ProfileAvatar
+import com.example.ui.theme.RoyalBrandTextStyle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -177,7 +178,7 @@ fun AuthScreen(
           Column {
             Text(
               text = stringResource(R.string.auth_welcome_title),
-              style = MaterialTheme.typography.headlineMedium,
+              style = RoyalBrandTextStyle,
               color = Color.White,
             )
             Text(

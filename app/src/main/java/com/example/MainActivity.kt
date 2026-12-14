@@ -63,6 +63,7 @@ import com.example.ui.screens.FeedScreen
 import com.example.ui.screens.PeopleScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.theme.CommonsTheme
+import com.example.ui.theme.RoyalBrandTextStyle
 
 private const val ROUTE_FEED = "feed"
 private const val ROUTE_PEOPLE = "people"
@@ -212,7 +213,7 @@ private fun SignedInShell(
                 ROUTE_PROFILE -> stringResource(R.string.nav_profile)
                 else -> stringResource(R.string.app_name)
               },
-              style = MaterialTheme.typography.titleLarge,
+              style = if (currentRoute == ROUTE_FEED) RoyalBrandTextStyle else MaterialTheme.typography.titleLarge,
             )
           },
           actions = {

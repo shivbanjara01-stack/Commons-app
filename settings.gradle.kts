@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Commons"
+rootProject.name = "Royal"
 
 include(":app")

@@ -1,12 +1,12 @@
 <resources>
-    <string name="app_name">Commons</string>
+    <string name="app_name">Royal</string>
     <string name="app_tagline">A shared space for you and everyone</string>
     <string name="nav_feed">Feed</string>
     <string name="nav_everyone">Everyone</string>
     <string name="nav_profile">Profile</string>
     <string name="auth_log_in">Log In</string>
     <string name="auth_sign_up">Sign Up</string>
-    <string name="auth_welcome_title">Welcome to Commons</string>
+    <string name="auth_welcome_title">Welcome to Royal</string>
     <string name="auth_welcome_subtitle">Create your personal profile, customize your picture, and share moments with everyone here.</string>
     <string name="auth_quick_profiles">Profiles on this device</string>
     <string name="auth_username_or_email">Username or Email</string>
@@ -18,7 +18,7 @@
     <string name="auth_bio_label">About You (Bio)</string>
     <string name="auth_interests_label">Interests (pick up to 5)</string>
     <string name="auth_create_profile">Create Profile</string>
-    <string name="auth_sign_in_cta">Log In to Commons</string>
+    <string name="auth_sign_in_cta">Log In to Royal</string>
     <string name="avatar_customize">Customize Picture</string>
     <string name="avatar_pick_photo">Choose Photo from Gallery</string>
     <string name="avatar_use_illustrated">Use Illustrated Avatar</string>
@@ -33,7 +33,7 @@
     <string name="profile_bio_empty">Add a short bio so everyone knows what you are into.</string>
     <string name="feed_share_prompt">Share a thought or moment with everyone…</string>
     <string name="feed_new_moment">New Moment</string>
-    <string name="feed_empty_title">The Commons board is fresh</string>
+    <string name="feed_empty_title">The Royal board is fresh</string>
     <string name="feed_empty_subtitle">Be the first to share a thought, idea, or hello with everyone.</string>
     <string name="feed_share_first">Share First Moment</string>
     <string name="people_search_hint">Search people by name, @handle, or bio</string>

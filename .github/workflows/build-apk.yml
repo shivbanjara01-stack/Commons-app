@@ -1,4 +1,4 @@
-name: Build Commons APK
+name: Build Royal APK
 
 on:
   push:
@@ -36,18 +36,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk Commons-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk Royal-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Commons-debug-apk
-          path: Commons-debug.apk
+          name: Royal-debug-apk
+          path: Royal-debug.apk
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: "v1.0.${{ github.run_number }}"
-          name: "Commons v1.0.${{ github.run_number }}"
+          name: "Royal v1.0.${{ github.run_number }}"
           make_latest: true
-          files: Commons-debug.apk
+          files: Royal-debug.apk
