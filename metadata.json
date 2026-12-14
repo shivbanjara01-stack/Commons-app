@@ -1,0 +1,6 @@
+{
+  "name": "Commons",
+  "description": "A shared community and personal profile hub where people sign up, log in, customize their bio and profile picture, and connect with everyone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
