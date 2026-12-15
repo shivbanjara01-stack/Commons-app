@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -68,7 +69,7 @@ fun formatRelativeTime(timestampMillis: Long): String {
 @Composable
 fun PostCard(
   post: FeedPost,
-  isOwnPost: Boolean,
+  canDelete: Boolean,
   onAuthorClick: () -> Unit,
   onLikeClick: () -> Unit,
   onDeleteClick: () -> Unit,
@@ -109,12 +110,37 @@ fun PostCard(
           )
           Spacer(modifier = Modifier.width(12.dp))
           Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = post.authorDisplayName,
-              style = MaterialTheme.typography.titleMedium,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Text(
+                text = post.authorDisplayName,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+              ) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Filled.Campaign,
+                    contentDescription = "Admin broadcast",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(12.dp),
+                  )
+                  Spacer(modifier = Modifier.width(3.dp))
+                  Text(
+                    text = "Admin",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                  )
+                }
+              }
+            }
             Text(
               text = "@${post.authorUsername} · ${formatRelativeTime(post.createdAt)}",
               style = MaterialTheme.typography.bodyMedium,
@@ -165,7 +191,7 @@ fun PostCard(
         ) {
           Icon(
             imageVector = if (post.isLikedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = if (post.isLikedByMe) "Unlike moment" else "Like moment",
+            contentDescription = if (post.isLikedByMe) "Unlike broadcast" else "Like broadcast",
             tint = likeColor,
             modifier = Modifier.size(20.dp),
           )
@@ -177,14 +203,14 @@ fun PostCard(
           )
         }
 
-        if (isOwnPost) {
+        if (canDelete) {
           IconButton(
             onClick = onDeleteClick,
             modifier = Modifier.testTag("delete_post_${post.id}"),
           ) {
             Icon(
               imageVector = Icons.Filled.DeleteOutline,
-              contentDescription = "Delete your moment",
+              contentDescription = "Delete broadcast",
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
@@ -199,9 +225,9 @@ fun PostCard(
 fun MemberDetailSheet(
   member: MemberSummary,
   posts: List<FeedPost>,
-  currentUserId: String,
-  onLikePost: (Long) -> Unit,
-  onDeletePost: (Long) -> Unit,
+  isCurrentUserAdmin: Boolean,
+  onLikePost: (postId: String, currentlyLiked: Boolean) -> Unit,
+  onDeletePost: (postId: String) -> Unit,
   onDismiss: () -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -227,10 +253,26 @@ fun MemberDetailSheet(
         size = 96.dp,
       )
       Spacer(modifier = Modifier.height(12.dp))
-      Text(
-        text = member.displayName,
-        style = MaterialTheme.typography.headlineMedium,
-      )
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          text = member.displayName,
+          style = MaterialTheme.typography.headlineMedium,
+        )
+        if (member.isAdmin) {
+          Spacer(modifier = Modifier.width(8.dp))
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+          ) {
+            Text(
+              text = "Admin",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSecondaryContainer,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+          }
+        }
+      }
       Text(
         text = "@${member.username}",
         style = MaterialTheme.typography.bodyLarge,
@@ -286,20 +328,21 @@ fun MemberDetailSheet(
         }
       }
 
-      Spacer(modifier = Modifier.height(16.dp))
-
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-      ) {
-        StatPill(label = "Moments", value = "${member.postCount}")
-        StatPill(label = "Likes Received", value = "${member.totalLikesReceived}")
+      if (member.isAdmin) {
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+          StatPill(label = "Broadcasts", value = "${member.postCount}")
+          StatPill(label = "Likes Received", value = "${member.totalLikesReceived}")
+        }
       }
 
       if (posts.isNotEmpty()) {
         Spacer(modifier = Modifier.height(20.dp))
         Text(
-          text = "Shared Moments",
+          text = "Royal Broadcasts",
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.SemiBold,
           modifier = Modifier.align(Alignment.Start),
@@ -308,9 +351,9 @@ fun MemberDetailSheet(
         posts.forEach { post ->
           PostCard(
             post = post,
-            isOwnPost = post.authorId == currentUserId,
+            canDelete = isCurrentUserAdmin,
             onAuthorClick = {},
-            onLikeClick = { onLikePost(post.id) },
+            onLikeClick = { onLikePost(post.id, post.isLikedByMe) },
             onDeleteClick = { onDeletePost(post.id) },
             modifier = Modifier.padding(bottom = 12.dp),
           )

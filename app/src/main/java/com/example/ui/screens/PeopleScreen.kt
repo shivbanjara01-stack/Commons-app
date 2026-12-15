@@ -125,8 +125,8 @@ fun PeopleScreen(
               containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             ),
             border = BorderStroke(
-              width = if (isYou) 1.5.dp else 1.dp,
-              color = if (isYou) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant,
+              width = if (member.isAdmin || isYou) 1.5.dp else 1.dp,
+              color = if (member.isAdmin || isYou) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant,
             ),
             modifier = Modifier
               .fillMaxWidth()
@@ -151,8 +151,22 @@ fun PeopleScreen(
                       maxLines = 1,
                       overflow = TextOverflow.Ellipsis,
                     )
-                    if (isYou) {
+                    if (member.isAdmin) {
                       Spacer(modifier = Modifier.width(8.dp))
+                      Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                      ) {
+                        Text(
+                          text = "Admin",
+                          style = MaterialTheme.typography.labelSmall,
+                          color = MaterialTheme.colorScheme.onSecondaryContainer,
+                          modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                      }
+                    }
+                    if (isYou) {
+                      Spacer(modifier = Modifier.width(6.dp))
                       Surface(
                         shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.primaryContainer,

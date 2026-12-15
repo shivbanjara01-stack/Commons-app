@@ -1,0 +1,398 @@
+{
+  "entities": {
+    "PrivateUserAccount": {
+      "title": "PrivateUserAccount",
+      "description": "Owner-only private user record storing email PII and timestamps.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Private user email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "email", "createdAt", "updatedAt"]
+    },
+    "MemberProfile": {
+      "title": "MemberProfile",
+      "description": "Non-PII community profile visible to all Royal members without friend requests.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "username": {
+          "type": "string",
+          "description": "Lowercase handle (3-24 chars)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name (2-60 chars)."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Optional member bio up to 240 chars."
+        },
+        "tagline": {
+          "type": "string",
+          "description": "Optional tagline or city up to 60 chars."
+        },
+        "interests": {
+          "type": "array",
+          "description": "Up to 5 interest labels."
+        },
+        "avatarPresetIndex": {
+          "type": "integer",
+          "description": "Emblem index 0..7."
+        },
+        "avatarAccentIndex": {
+          "type": "integer",
+          "description": "Frame color index 0..5."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "member"],
+          "description": "Verified role in Royal; only admin can publish broadcasts."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["community"],
+          "description": "Query alignment tag for community members."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "displayName",
+        "role",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BroadcastMessage": {
+      "title": "BroadcastMessage",
+      "description": "Official Admin-only message broadcast visible to all signed-in users without friend requests.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Admin Firebase UID."
+        },
+        "authorDisplayName": {
+          "type": "string",
+          "description": "Admin display name."
+        },
+        "authorUsername": {
+          "type": "string",
+          "description": "Admin @handle."
+        },
+        "authorAvatarPresetIndex": {
+          "type": "integer",
+          "description": "Admin avatar emblem index 0..7."
+        },
+        "authorAvatarAccentIndex": {
+          "type": "integer",
+          "description": "Admin avatar accent color index 0..5."
+        },
+        "content": {
+          "type": "string",
+          "description": "Broadcast message text (1-500 chars)."
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["General", "Life", "Ideas", "Gratitude", "Creative"],
+          "description": "Message topic tag."
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["everyone"],
+          "description": "Broadcast audience marker ensuring open delivery to all users without friend requests."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorDisplayName",
+        "authorUsername",
+        "authorAvatarPresetIndex",
+        "authorAvatarAccentIndex",
+        "content",
+        "topic",
+        "audience",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BroadcastLike": {
+      "title": "BroadcastLike",
+      "description": "Per-user reaction document keyed by {broadcastId}_{userId}.",
+      "type": "object",
+      "properties": {
+        "broadcastId": {
+          "type": "string",
+          "description": "Target broadcast document ID."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Liking user UID."
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["everyone"],
+          "description": "Query alignment tag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["broadcastId", "userId", "audience", "createdAt"]
+    },
+    "StatusUpdate": {
+      "title": "StatusUpdate",
+      "description": "24-hour Telegram-style Status / Story update shared openly with all signed-in Royal users.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Author Firebase UID."
+        },
+        "authorDisplayName": {
+          "type": "string",
+          "description": "Author display name."
+        },
+        "authorUsername": {
+          "type": "string",
+          "description": "Author @handle."
+        },
+        "authorAvatarPresetIndex": {
+          "type": "integer",
+          "description": "Author avatar emblem index 0..7."
+        },
+        "authorAvatarAccentIndex": {
+          "type": "integer",
+          "description": "Author avatar accent index 0..5."
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["admin", "member"],
+          "description": "Verified role of status author."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Status text or photo caption (0-280 chars)."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["text", "image"],
+          "description": "Status format: gradient text card or compressed photo story."
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Optional compressed JPEG base64 payload (<= 160000 chars) when mediaType is image."
+        },
+        "bgStyleIndex": {
+          "type": "integer",
+          "description": "Telegram gradient background style index 0..5."
+        },
+        "moodEmoji": {
+          "type": "string",
+          "description": "Optional emoji badge on the status card."
+        },
+        "songTitle": {
+          "type": "string",
+          "description": "Optional song name tagged with the status."
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["everyone"],
+          "description": "Open delivery marker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorDisplayName",
+        "authorUsername",
+        "authorAvatarPresetIndex",
+        "authorAvatarAccentIndex",
+        "authorRole",
+        "caption",
+        "mediaType",
+        "bgStyleIndex",
+        "audience",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StatusLike": {
+      "title": "StatusLike",
+      "description": "Per-user heart reaction to a status update, keyed by {statusId}_{userId}.",
+      "type": "object",
+      "properties": {
+        "statusId": {
+          "type": "string",
+          "description": "Target status document ID."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Liking user UID."
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["everyone"],
+          "description": "Query alignment tag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["statusId", "userId", "audience", "createdAt"]
+    },
+    "SharedSong": {
+      "title": "SharedSong",
+      "description": "Admin-shared audio track visible and playable in the All Songs library for every Royal user.",
+      "type": "object",
+      "properties": {
+        "addedByUid": {
+          "type": "string",
+          "description": "Admin Firebase UID."
+        },
+        "addedByName": {
+          "type": "string",
+          "description": "Admin display name."
+        },
+        "title": {
+          "type": "string",
+          "description": "Song title (1-100 chars)."
+        },
+        "artist": {
+          "type": "string",
+          "description": "Artist or album name (1-80 chars)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Royal Mix", "Hindi Vibes", "Lo-Fi", "Chill", "Pop", "Devotional"],
+          "description": "Music category tag."
+        },
+        "audioUrl": {
+          "type": "string",
+          "description": "Playable HTTP/HTTPS audio stream URL."
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Approximate track duration in seconds (0..3600)."
+        },
+        "coverGradientIndex": {
+          "type": "integer",
+          "description": "Album artwork gradient preset 0..5."
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["everyone"],
+          "description": "Open delivery marker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "addedByUid",
+        "addedByName",
+        "title",
+        "artist",
+        "category",
+        "audioUrl",
+        "durationSec",
+        "coverGradientIndex",
+        "audience",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateUserAccount" },
+      "description": "Private owner-only user account document holding email PII."
+    },
+    "/members/{userId}": {
+      "schema": { "$ref": "#/entities/MemberProfile" },
+      "description": "Public non-PII Royal member profiles."
+    },
+    "/broadcasts/{broadcastId}": {
+      "schema": { "$ref": "#/entities/BroadcastMessage" },
+      "description": "Admin-only broadcast messages readable by every signed-in Royal member without friend requests."
+    },
+    "/broadcast_likes/{likeId}": {
+      "schema": { "$ref": "#/entities/BroadcastLike" },
+      "description": "Reactions to broadcast messages."
+    },
+    "/statuses/{statusId}": {
+      "schema": { "$ref": "#/entities/StatusUpdate" },
+      "description": "Telegram-style Status updates visible to all signed-in Royal users."
+    },
+    "/status_likes/{likeId}": {
+      "schema": { "$ref": "#/entities/StatusLike" },
+      "description": "Reactions to Status updates."
+    },
+    "/songs/{songId}": {
+      "schema": { "$ref": "#/entities/SharedSong" },
+      "description": "Admin-shared songs playable by all signed-in Royal members."
+    }
+  }
+}

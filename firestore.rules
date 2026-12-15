@@ -1,0 +1,250 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'shivbanjara01@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPrivateUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMemberProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 24 &&
+             data.username.matches('^[a-z0-9_]+$') &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 60)) &&
+             (!('interests' in data) || (data.interests is list && data.interests.size() <= 5 && (data.interests.size() == 0 || data.interests[0] is string))) &&
+             (!('avatarPresetIndex' in data) || (data.avatarPresetIndex is int && data.avatarPresetIndex >= 0 && data.avatarPresetIndex <= 7)) &&
+             (!('avatarAccentIndex' in data) || (data.avatarAccentIndex is int && data.avatarAccentIndex >= 0 && data.avatarAccentIndex <= 5)) &&
+             data.role in ['admin', 'member'] &&
+             data.visibility == 'community' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBroadcastMessage(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorDisplayName is string && data.authorDisplayName.size() >= 2 && data.authorDisplayName.size() <= 60 &&
+             data.authorUsername is string && data.authorUsername.size() >= 3 && data.authorUsername.size() <= 24 &&
+             data.authorAvatarPresetIndex is int && data.authorAvatarPresetIndex >= 0 && data.authorAvatarPresetIndex <= 7 &&
+             data.authorAvatarAccentIndex is int && data.authorAvatarAccentIndex >= 0 && data.authorAvatarAccentIndex <= 5 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 500 &&
+             data.topic in ['General', 'Life', 'Ideas', 'Gratitude', 'Creative'] &&
+             data.audience == 'everyone' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBroadcastLike(data) {
+      return data.broadcastId is string && isValidId(data.broadcastId) &&
+             data.userId is string && isValidId(data.userId) &&
+             data.audience == 'everyone' &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidStatusUpdate(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorDisplayName is string && data.authorDisplayName.size() >= 2 && data.authorDisplayName.size() <= 60 &&
+             data.authorUsername is string && data.authorUsername.size() >= 3 && data.authorUsername.size() <= 24 &&
+             data.authorAvatarPresetIndex is int && data.authorAvatarPresetIndex >= 0 && data.authorAvatarPresetIndex <= 7 &&
+             data.authorAvatarAccentIndex is int && data.authorAvatarAccentIndex >= 0 && data.authorAvatarAccentIndex <= 5 &&
+             data.authorRole in ['admin', 'member'] &&
+             data.caption is string && data.caption.size() <= 280 &&
+             data.mediaType in ['text', 'image'] &&
+             data.bgStyleIndex is int && data.bgStyleIndex >= 0 && data.bgStyleIndex <= 5 &&
+             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 160000)) &&
+             (!('moodEmoji' in data) || (data.moodEmoji is string && data.moodEmoji.size() <= 16)) &&
+             (!('songTitle' in data) || (data.songTitle is string && data.songTitle.size() <= 100)) &&
+             (data.mediaType == 'image' ? ('imageBase64' in data && data.imageBase64.size() >= 20) : data.caption.size() >= 1) &&
+             data.audience == 'everyone' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStatusLike(data) {
+      return data.statusId is string && isValidId(data.statusId) &&
+             data.userId is string && isValidId(data.userId) &&
+             data.audience == 'everyone' &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSharedSong(data) {
+      return data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128 &&
+             data.addedByName is string && data.addedByName.size() >= 2 && data.addedByName.size() <= 60 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 80 &&
+             data.category in ['Royal Mix', 'Hindi Vibes', 'Lo-Fi', 'Chill', 'Pop', 'Devotional'] &&
+             data.audioUrl is string && data.audioUrl.size() >= 10 && data.audioUrl.size() <= 500 &&
+             data.audioUrl.matches('^https?://.+') &&
+             data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 3600 &&
+             data.coverGradientIndex is int && data.coverGradientIndex >= 0 && data.coverGradientIndex <= 5 &&
+             data.audience == 'everyone' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Explicit admin allowlist documents (immutable from clients)
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Private PII account document (email isolated to owner only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'createdAt', 'updatedAt']) &&
+                       isValidPrivateUser(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPrivateUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Public non-PII member directory
+    match /members/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && existing().visibility == 'community';
+      allow list: if isSignedIn() && existing().visibility == 'community';
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'username', 'displayName', 'role', 'visibility', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'username', 'displayName', 'bio', 'tagline', 'interests', 'avatarPresetIndex', 'avatarAccentIndex', 'role', 'visibility', 'createdAt', 'updatedAt']) &&
+                       isValidMemberProfile(incoming()) &&
+                       (incoming().role == 'member' || (incoming().role == 'admin' && isAdmin()));
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidMemberProfile(incoming()) &&
+                       (isOwner(userId) || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       (incoming().role == existing().role || isAdmin()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'bio', 'tagline', 'interests', 'avatarPresetIndex', 'avatarAccentIndex', 'role', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Admin-only broadcast messages visible to all signed-in users without friend requests
+    match /broadcasts/{broadcastId} {
+      allow get: if isSignedIn() && isValidId(broadcastId) && existing().audience == 'everyone';
+      allow list: if isSignedIn() && existing().audience == 'everyone';
+      allow create: if isAdmin() &&
+                       isValidId(broadcastId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['authorId', 'authorDisplayName', 'authorUsername', 'authorAvatarPresetIndex', 'authorAvatarAccentIndex', 'content', 'topic', 'audience', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorDisplayName', 'authorUsername', 'authorAvatarPresetIndex', 'authorAvatarAccentIndex', 'content', 'topic', 'audience', 'createdAt', 'updatedAt']) &&
+                       isValidBroadcastMessage(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(broadcastId) &&
+                       isValidBroadcastMessage(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().audience == existing().audience &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['content', 'topic', 'authorDisplayName', 'authorUsername', 'authorAvatarPresetIndex', 'authorAvatarAccentIndex', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(broadcastId);
+    }
+
+    // Per-user reactions to admin broadcasts
+    match /broadcast_likes/{likeId} {
+      allow get: if isSignedIn() && isValidId(likeId) && existing().audience == 'everyone';
+      allow list: if isSignedIn() && existing().audience == 'everyone';
+      allow create: if isSignedIn() &&
+                       isValidId(likeId) &&
+                       incoming().userId == request.auth.uid &&
+                       likeId == (incoming().broadcastId + '_' + request.auth.uid) &&
+                       incoming().keys().hasAll(['broadcastId', 'userId', 'audience', 'createdAt']) &&
+                       incoming().keys().hasOnly(['broadcastId', 'userId', 'audience', 'createdAt']) &&
+                       isValidBroadcastLike(incoming()) &&
+                       exists(/databases/$(database)/documents/broadcasts/$(incoming().broadcastId));
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(likeId) && existing().userId == request.auth.uid;
+    }
+
+    // Telegram-style Status / Stories visible to all signed-in users
+    match /statuses/{statusId} {
+      allow get: if isSignedIn() && isValidId(statusId) && existing().audience == 'everyone';
+      allow list: if isSignedIn() && existing().audience == 'everyone';
+      allow create: if isSignedIn() &&
+                       isValidId(statusId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['authorId', 'authorDisplayName', 'authorUsername', 'authorAvatarPresetIndex', 'authorAvatarAccentIndex', 'authorRole', 'caption', 'mediaType', 'bgStyleIndex', 'audience', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorDisplayName', 'authorUsername', 'authorAvatarPresetIndex', 'authorAvatarAccentIndex', 'authorRole', 'caption', 'mediaType', 'imageBase64', 'bgStyleIndex', 'moodEmoji', 'songTitle', 'audience', 'createdAt', 'updatedAt']) &&
+                       isValidStatusUpdate(incoming()) &&
+                       (incoming().authorRole == 'member' || (incoming().authorRole == 'admin' && isAdmin()));
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(statusId) && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // Per-user reactions to Status updates
+    match /status_likes/{likeId} {
+      allow get: if isSignedIn() && isValidId(likeId) && existing().audience == 'everyone';
+      allow list: if isSignedIn() && existing().audience == 'everyone';
+      allow create: if isSignedIn() &&
+                       isValidId(likeId) &&
+                       incoming().userId == request.auth.uid &&
+                       likeId == (incoming().statusId + '_' + request.auth.uid) &&
+                       incoming().keys().hasAll(['statusId', 'userId', 'audience', 'createdAt']) &&
+                       incoming().keys().hasOnly(['statusId', 'userId', 'audience', 'createdAt']) &&
+                       isValidStatusLike(incoming()) &&
+                       exists(/databases/$(database)/documents/statuses/$(incoming().statusId));
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(likeId) && existing().userId == request.auth.uid;
+    }
+
+    // Admin-shared audio tracks for Royal All Songs library
+    match /songs/{songId} {
+      allow get: if isSignedIn() && isValidId(songId) && existing().audience == 'everyone';
+      allow list: if isSignedIn() && existing().audience == 'everyone';
+      allow create: if isAdmin() &&
+                       isValidId(songId) &&
+                       incoming().addedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['addedByUid', 'addedByName', 'title', 'artist', 'category', 'audioUrl', 'durationSec', 'coverGradientIndex', 'audience', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['addedByUid', 'addedByName', 'title', 'artist', 'category', 'audioUrl', 'durationSec', 'coverGradientIndex', 'audience', 'createdAt', 'updatedAt']) &&
+                       isValidSharedSong(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(songId);
+    }
+  }
+}

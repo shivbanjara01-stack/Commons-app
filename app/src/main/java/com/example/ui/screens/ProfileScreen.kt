@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.LocationOn
@@ -76,10 +77,10 @@ fun ProfileScreen(
   myPosts: List<FeedPost>,
   totalCommunityMembers: Int,
   isBusy: Boolean,
-  onUpdateProfile: (displayName: String, bio: String, tagline: String, interests: List<String>, onDone: () -> Unit) -> Unit,
+  onUpdateProfile: (displayName: String, username: String, bio: String, tagline: String, interests: List<String>, onDone: () -> Unit) -> Unit,
   onUpdatePicture: (pickedUri: Uri?, presetIndex: Int, accentIndex: Int, useCustomPhoto: Boolean, onDone: () -> Unit) -> Unit,
-  onToggleLike: (Long) -> Unit,
-  onDeletePost: (Long) -> Unit,
+  onToggleLike: (postId: String, currentlyLiked: Boolean) -> Unit,
+  onDeletePost: (postId: String) -> Unit,
   onLogOut: () -> Unit,
 ) {
   var showEditBioSheet by remember { mutableStateOf(false) }
@@ -112,8 +113,8 @@ fun ProfileScreen(
       user = user,
       isBusy = isBusy,
       onDismiss = { showEditBioSheet = false },
-      onSave = { name, bio, tagline, interests ->
-        onUpdateProfile(name, bio, tagline, interests) {
+      onSave = { name, username, bio, tagline, interests ->
+        onUpdateProfile(name, username, bio, tagline, interests) {
           showEditBioSheet = false
         }
       },
@@ -182,11 +183,27 @@ fun ProfileScreen(
             )
 
             Spacer(modifier = Modifier.height(14.dp))
-            Text(
-              text = user.displayName,
-              style = MaterialTheme.typography.headlineMedium,
-              textAlign = TextAlign.Center,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Text(
+                text = user.displayName,
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = TextAlign.Center,
+              )
+              if (user.isAdmin) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                  shape = RoundedCornerShape(50),
+                  color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                  Text(
+                    text = "Admin",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                  )
+                }
+              }
+            }
             Text(
               text = "@${user.username} · Joined $joinedDate",
               style = MaterialTheme.typography.bodyMedium,
@@ -245,9 +262,11 @@ fun ProfileScreen(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-              StatPill(label = "Moments", value = "${myPosts.size}", modifier = Modifier.weight(1f))
-              StatPill(label = "Likes", value = "$totalLikesReceived", modifier = Modifier.weight(1f))
-              StatPill(label = "Everyone", value = "$totalCommunityMembers", modifier = Modifier.weight(1f))
+              if (user.isAdmin) {
+                StatPill(label = "Broadcasts", value = "${myPosts.size}", modifier = Modifier.weight(1f))
+                StatPill(label = "Likes", value = "$totalLikesReceived", modifier = Modifier.weight(1f))
+              }
+              StatPill(label = "Members", value = "$totalCommunityMembers", modifier = Modifier.weight(1f))
             }
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -294,21 +313,48 @@ fun ProfileScreen(
                 modifier = Modifier.size(18.dp),
               )
               Spacer(modifier = Modifier.width(6.dp))
-              Text("${stringResource(R.string.profile_log_out)} / ${stringResource(R.string.profile_switch_account)}")
+              Text(stringResource(R.string.profile_log_out))
             }
           }
         }
       }
 
-      item {
-        Text(
-          text = "Your Shared Moments (${myPosts.size})",
-          style = MaterialTheme.typography.titleLarge,
-          modifier = Modifier.padding(top = 4.dp),
-        )
-      }
+      if (user.isAdmin) {
+        item {
+          Text(
+            text = "Your Broadcasts (${myPosts.size})",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 4.dp),
+          )
+        }
 
-      if (myPosts.isEmpty()) {
+        if (myPosts.isEmpty()) {
+          item {
+            Surface(
+              shape = RoundedCornerShape(18.dp),
+              color = MaterialTheme.colorScheme.surfaceContainerLow,
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Text(
+                text = "Broadcasts you send to everyone will show up here.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(18.dp),
+              )
+            }
+          }
+        } else {
+          items(myPosts, key = { it.id }) { post ->
+            PostCard(
+              post = post,
+              canDelete = true,
+              onAuthorClick = {},
+              onLikeClick = { onToggleLike(post.id, post.isLikedByMe) },
+              onDeleteClick = { onDeletePost(post.id) },
+            )
+          }
+        }
+      } else {
         item {
           Surface(
             shape = RoundedCornerShape(18.dp),
@@ -316,22 +362,12 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
           ) {
             Text(
-              text = "Moments you share on the Feed will show up here.",
+              text = "You automatically receive all broadcasts from the Royal Admin in the Broadcasts tab—no friend requests required.",
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.padding(18.dp),
             )
           }
-        }
-      } else {
-        items(myPosts, key = { it.id }) { post ->
-          PostCard(
-            post = post,
-            isOwnPost = true,
-            onAuthorClick = {},
-            onLikeClick = { onToggleLike(post.id) },
-            onDeleteClick = { onDeletePost(post.id) },
-          )
         }
       }
 
@@ -346,13 +382,17 @@ private fun EditProfileSheet(
   user: UserProfile,
   isBusy: Boolean,
   onDismiss: () -> Unit,
-  onSave: (displayName: String, bio: String, tagline: String, interests: List<String>) -> Unit,
+  onSave: (displayName: String, username: String, bio: String, tagline: String, interests: List<String>) -> Unit,
 ) {
   var displayName by remember { mutableStateOf(user.displayName) }
+  var username by remember { mutableStateOf(user.username) }
   var tagline by remember { mutableStateOf(user.tagline) }
   var bio by remember { mutableStateOf(user.bio) }
   val selectedInterests = remember { mutableStateListOf<String>().apply { addAll(user.interests) } }
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+  val cleanUsername = username.trim().removePrefix("@").lowercase()
+  val isValid = displayName.trim().length in 2..60 && cleanUsername.matches(Regex("^[a-z0-9_]{3,24}$"))
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -374,12 +414,25 @@ private fun EditProfileSheet(
 
       OutlinedTextField(
         value = displayName,
-        onValueChange = { displayName = it },
+        onValueChange = { if (it.length <= 60) displayName = it },
         label = { Text(stringResource(R.string.auth_display_name)) },
         singleLine = true,
         modifier = Modifier
           .fillMaxWidth()
           .testTag("edit_display_name_input"),
+      )
+      Spacer(modifier = Modifier.height(12.dp))
+
+      OutlinedTextField(
+        value = username,
+        onValueChange = { username = it },
+        label = { Text(stringResource(R.string.auth_username)) },
+        leadingIcon = { Icon(Icons.Filled.AlternateEmail, contentDescription = null) },
+        supportingText = { Text("3-24 lowercase letters, numbers, or _") },
+        singleLine = true,
+        modifier = Modifier
+          .fillMaxWidth()
+          .testTag("edit_username_input"),
       )
       Spacer(modifier = Modifier.height(12.dp))
 
@@ -430,8 +483,8 @@ private fun EditProfileSheet(
       Spacer(modifier = Modifier.height(22.dp))
 
       Button(
-        onClick = { onSave(displayName, bio, tagline, selectedInterests.toList()) },
-        enabled = !isBusy && displayName.trim().length >= 2,
+        onClick = { onSave(displayName, cleanUsername, bio, tagline, selectedInterests.toList()) },
+        enabled = !isBusy && isValid,
         modifier = Modifier
           .fillMaxWidth()
           .height(52.dp)

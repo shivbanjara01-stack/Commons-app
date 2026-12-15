@@ -2,50 +2,47 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Palette - Warm Botanical Editorial
-val DeepTeal = Color(0xFF0F5C54)
-val DeepTealDark = Color(0xFF093E38)
-val SoftMint = Color(0xFFCDEEE8)
-val InkTeal = Color(0xFF062E2A)
+// Telegram Day (Classic) Palette
+val TelegramBlue = Color(0xFF517DA2)
+val TelegramBlueDark = Color(0xFF406788)
+val TelegramSkyAccent = Color(0xFF3390EC)
+val TelegramSkySoft = Color(0xFFD7ECFC)
+val TelegramInkBlue = Color(0xFF0A375C)
 
-val Terracotta = Color(0xFFD96B43)
-val WarmPeach = Color(0xFFFFDBD0)
-val DeepRust = Color(0xFF431204)
+val TelegramCyan = Color(0xFF2AABEE)
+val TelegramVerifiedBlue = Color(0xFF31A6E8)
+val TelegramChatBgLight = Color(0xFFD6E3CA)
+val TelegramChatPatternLight = Color(0xFFC4D5B6)
+val TelegramBubbleOutLight = Color(0xFFEEFFDE)
+val TelegramBubbleInLight = Color(0xFFFFFFFF)
+val TelegramTimestampOutLight = Color(0xFF4CA64C)
 
-val AmberGold = Color(0xFFE09F3E)
-val SoftHoney = Color(0xFFFFEBC9)
-val DeepBronze = Color(0xFF3A2504)
+val TelegramLightBg = Color(0xFFFFFFFF)
+val TelegramLightSurface = Color(0xFFF4F4F5)
+val TelegramLightDivider = Color(0xFFE5E5EA)
+val TelegramLightInk = Color(0xFF1C1E21)
+val TelegramLightMuted = Color(0xFF707579)
 
-val WarmAlabaster = Color(0xFFFAF8F4)
-val SoftSand = Color(0xFFF2EFE8)
-val CardCream = Color(0xFFFFFFFF)
-val MutedStone = Color(0xFFE6E1D6)
-val CharcoalInk = Color(0xFF191D1C)
-val SlateMuted = Color(0xFF5C6663)
-val HairlineWarm = Color(0xFFD4CFC4)
-
-// Dark Palette - Obsidian & Seafoam
-val SeafoamLight = Color(0xFF7FD6C9)
-val SeafoamDark = Color(0xFF0E4740)
-val CoralSoft = Color(0xFFFFB49A)
-val CoralDark = Color(0xFF5D2612)
-val GoldSoft = Color(0xFFF5C97B)
-val GoldDark = Color(0xFF4D350C)
-
-val ObsidianBg = Color(0xFF111514)
-val ObsidianSurface = Color(0xFF181D1B)
-val ObsidianCard = Color(0xFF212725)
-val ObsidianHigh = Color(0xFF2B3230)
-val LightSandText = Color(0xFFEDEAE3)
-val MutedSageText = Color(0xFFADB6B2)
-val DarkOutline = Color(0xFF3E4744)
+// Telegram Night (Dark) Palette
+val TelegramNightHeader = Color(0xFF212D3B)
+val TelegramNightBg = Color(0xFF17212B)
+val TelegramNightSurface = Color(0xFF1E2C3A)
+val TelegramNightChatBg = Color(0xFF0E1621)
+val TelegramNightChatPattern = Color(0xFF15202E)
+val TelegramNightBubbleIn = Color(0xFF182533)
+val TelegramNightBubbleOut = Color(0xFF2B5278)
+val TelegramNightAccent = Color(0xFF5EA8E6)
+val TelegramNightAccentContainer = Color(0xFF223D57)
+val TelegramNightInk = Color(0xFFF5F5F5)
+val TelegramNightMuted = Color(0xFF7D8E9E)
+val TelegramNightDivider = Color(0xFF101923)
 
 // Accent ring colors for profile customization
 val AvatarRingColors = listOf(
-  Color(0xFF0F5C54), // Deep Teal
-  Color(0xFFD96B43), // Terracotta
-  Color(0xFFE09F3E), // Amber Gold
-  Color(0xFF3D6B99), // Slate Blue
-  Color(0xFF7E5A9B), // Plum
-  Color(0xFF3E7B52), // Sage Forest
+  Color(0xFF3390EC), // Telegram Blue
+  Color(0xFF40A7E3), // Sky Cyan
+  Color(0xFFE09F3E), // Royal Gold
+  Color(0xFF4CA64C), // Emerald Green
+  Color(0xFF8C6BB1), // Lavender Plum
+  Color(0xFFE16455), // Coral Red
 )

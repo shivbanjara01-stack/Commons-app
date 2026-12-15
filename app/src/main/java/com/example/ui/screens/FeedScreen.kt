@@ -1,41 +1,39 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,10 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -55,267 +54,302 @@ import com.example.data.repository.FeedPost
 import com.example.data.repository.MemberSummary
 import com.example.data.repository.UserProfile
 import com.example.ui.CommonsViewModel
-import com.example.ui.components.PostCard
-import com.example.ui.components.ProfileAvatar
+import com.example.ui.UiState
+import com.example.ui.components.TelegramDatePill
+import com.example.ui.components.TelegramDoodleWallpaper
+import com.example.ui.components.TelegramMessageBubble
+import com.example.ui.components.formatChatDateHeader
+import com.example.ui.theme.TelegramCyan
+import com.example.ui.theme.TelegramNightHeader
 
 @Composable
 fun FeedScreen(
   currentUser: UserProfile,
-  posts: List<FeedPost>,
+  feedState: UiState<List<FeedPost>>,
   selectedTopic: String,
+  showTopicFilterBar: Boolean,
   members: List<MemberSummary>,
+  isDarkTheme: Boolean = isSystemInDarkTheme(),
   onSelectTopic: (String) -> Unit,
-  onCreatePost: (content: String, topic: String, onDone: () -> Unit) -> Unit,
-  onToggleLike: (Long) -> Unit,
-  onDeletePost: (Long) -> Unit,
+  onCreateBroadcast: (content: String, topic: String, onDone: () -> Unit) -> Unit,
+  onToggleLike: (postId: String, currentlyLiked: Boolean) -> Unit,
+  onDeleteBroadcast: (postId: String) -> Unit,
   onInspectMember: (MemberSummary) -> Unit,
-  showComposer: Boolean,
-  onOpenComposer: () -> Unit,
-  onDismissComposer: () -> Unit,
   isBusy: Boolean,
+  modifier: Modifier = Modifier,
 ) {
-  val topics = remember { listOf("All", "My Posts") + CommonsViewModel.TOPICS }
+  val topics = remember { listOf("All") + CommonsViewModel.TOPICS }
   val memberById = remember(members) { members.associateBy { it.id } }
 
-  if (showComposer) {
-    CreatePostSheet(
-      currentUser = currentUser,
-      isBusy = isBusy,
-      onDismiss = onDismissComposer,
-      onSubmit = { content, topic ->
-        onCreatePost(content, topic, onDismissComposer)
-      },
-    )
-  }
+  var draftText by remember { mutableStateOf("") }
+  var draftTopic by remember { mutableStateOf(CommonsViewModel.TOPICS.first()) }
 
-  Box(
-    modifier = Modifier.fillMaxSize(),
-    contentAlignment = Alignment.TopCenter,
+  Column(
+    modifier = modifier.fillMaxSize(),
   ) {
-    LazyColumn(
+    AnimatedVisibility(visible = showTopicFilterBar) {
+      Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Column {
+          LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+          ) {
+            items(topics) { topic ->
+              FilterChip(
+                selected = selectedTopic == topic,
+                onClick = { onSelectTopic(topic) },
+                label = { Text(topic) },
+                modifier = Modifier.testTag("topic_filter_$topic"),
+              )
+            }
+          }
+          HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        }
+      }
+    }
+
+    TelegramDoodleWallpaper(
+      isDarkTheme = isDarkTheme,
       modifier = Modifier
-        .widthIn(max = 680.dp)
-        .fillMaxSize(),
-      contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
+        .weight(1f)
+        .fillMaxWidth(),
     ) {
-      item {
-        Card(
-          shape = RoundedCornerShape(22.dp),
-          colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-          ),
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-          modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenComposer)
-            .testTag("feed_composer_card"),
-        ) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp),
+      when (feedState) {
+        UiState.Loading -> {
+          Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
           ) {
-            ProfileAvatar(
-              avatarPath = currentUser.avatarPath,
-              presetIndex = currentUser.avatarPresetIndex,
-              accentIndex = currentUser.avatarAccentIndex,
-              displayName = currentUser.displayName,
-              size = 46.dp,
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-              Text(
-                text = "Hey ${currentUser.displayName.substringBefore(" ")}",
-                style = MaterialTheme.typography.titleMedium,
-              )
-              Text(
-                text = stringResource(R.string.feed_share_prompt),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
-            Surface(
-              shape = RoundedCornerShape(14.dp),
-              color = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) {
-              Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = "Share a moment",
-                modifier = Modifier.padding(10.dp),
-              )
-            }
+            CircularProgressIndicator(color = Color.White)
           }
         }
-      }
 
-      item {
-        LazyRow(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          items(topics) { topic ->
-            FilterChip(
-              selected = selectedTopic == topic,
-              onClick = { onSelectTopic(topic) },
-              label = { Text(topic) },
-              modifier = Modifier.testTag("topic_filter_$topic"),
-            )
-          }
-        }
-      }
-
-      if (posts.isEmpty()) {
-        item {
-          Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
+        is UiState.Error -> {
+          Box(
             modifier = Modifier
-              .fillMaxWidth()
-              .padding(top = 8.dp),
+              .fillMaxSize()
+              .padding(24.dp),
+            contentAlignment = Alignment.Center,
           ) {
-            Column(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-              horizontalAlignment = Alignment.CenterHorizontally,
+            Surface(
+              shape = RoundedCornerShape(16.dp),
+              color = MaterialTheme.colorScheme.errorContainer,
             ) {
-              Image(
-                painter = painterResource(id = R.drawable.img_empty_feed),
-                contentDescription = "Empty community feed illustration",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .height(170.dp)
-                  .clip(RoundedCornerShape(18.dp)),
-              )
-              Spacer(modifier = Modifier.height(16.dp))
               Text(
-                text = stringResource(R.string.feed_empty_title),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-              )
-              Spacer(modifier = Modifier.height(6.dp))
-              Text(
-                text = stringResource(R.string.feed_empty_subtitle),
+                text = feedState.message,
+                color = MaterialTheme.colorScheme.onErrorContainer,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(16.dp),
               )
-              Spacer(modifier = Modifier.height(16.dp))
-              Button(
-                onClick = onOpenComposer,
-                modifier = Modifier.testTag("empty_share_first_button"),
+            }
+          }
+        }
+
+        is UiState.Success -> {
+          val posts = feedState.data
+          if (posts.isEmpty()) {
+            Box(
+              modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+              contentAlignment = Alignment.Center,
+            ) {
+              Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = if (isDarkTheme) TelegramNightHeader.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.94f),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth(),
               ) {
-                Text(stringResource(R.string.feed_share_first))
+                Column(
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                  modifier = Modifier.padding(24.dp),
+                ) {
+                  Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    modifier = Modifier.size(56.dp),
+                  ) {
+                    Box(contentAlignment = Alignment.Center) {
+                      Icon(
+                        imageVector = Icons.Filled.Campaign,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp),
+                      )
+                    }
+                  }
+                  Spacer(modifier = Modifier.height(14.dp))
+                  Text(
+                    text = stringResource(R.string.feed_empty_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center,
+                  )
+                  Spacer(modifier = Modifier.height(6.dp))
+                  Text(
+                    text = if (currentUser.isAdmin) {
+                      stringResource(R.string.feed_empty_admin_subtitle)
+                    } else {
+                      stringResource(R.string.feed_empty_member_subtitle)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                  )
+                }
+              }
+            }
+          } else {
+            LazyColumn(
+              reverseLayout = true,
+              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier.fillMaxSize(),
+            ) {
+              itemsIndexed(posts, key = { _, post -> post.id }) { index, post ->
+                val currentDay = formatChatDateHeader(post.createdAt)
+                val olderDay = posts.getOrNull(index + 1)?.let { formatChatDateHeader(it.createdAt) }
+                val showDateAbove = index == posts.lastIndex || currentDay != olderDay
+
+                Column(modifier = Modifier.fillMaxWidth()) {
+                  if (showDateAbove) {
+                    TelegramDatePill(dateLabel = currentDay)
+                  }
+                  TelegramMessageBubble(
+                    post = post,
+                    isOutgoing = currentUser.isAdmin,
+                    canDelete = currentUser.isAdmin,
+                    isDarkTheme = isDarkTheme,
+                    onAuthorClick = {
+                      memberById[post.authorId]?.let(onInspectMember)
+                    },
+                    onLikeClick = { onToggleLike(post.id, post.isLikedByMe) },
+                    onDeleteClick = { onDeleteBroadcast(post.id) },
+                  )
+                }
               }
             }
           }
         }
-      } else {
-        items(posts, key = { it.id }) { post ->
-          PostCard(
-            post = post,
-            isOwnPost = post.authorId == currentUser.id,
-            onAuthorClick = {
-              memberById[post.authorId]?.let(onInspectMember)
-            },
-            onLikeClick = { onToggleLike(post.id) },
-            onDeleteClick = { onDeletePost(post.id) },
-          )
-        }
       }
-
-      item { Spacer(modifier = Modifier.height(72.dp)) }
     }
-  }
-}
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-private fun CreatePostSheet(
-  currentUser: UserProfile,
-  isBusy: Boolean,
-  onDismiss: () -> Unit,
-  onSubmit: (content: String, topic: String) -> Unit,
-) {
-  var content by remember { mutableStateOf("") }
-  var topic by remember { mutableStateOf(CommonsViewModel.TOPICS.first()) }
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-  ModalBottomSheet(
-    onDismissRequest = onDismiss,
-    sheetState = sheetState,
-  ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 24.dp)
-        .padding(bottom = 24.dp)
-        .navigationBarsPadding(),
+    Surface(
+      color = if (isDarkTheme) TelegramNightHeader else Color.White,
+      tonalElevation = 2.dp,
+      modifier = Modifier.fillMaxWidth(),
     ) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        ProfileAvatar(
-          avatarPath = currentUser.avatarPath,
-          presetIndex = currentUser.avatarPresetIndex,
-          accentIndex = currentUser.avatarAccentIndex,
-          displayName = currentUser.displayName,
-          size = 42.dp,
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column {
-          Text(currentUser.displayName, style = MaterialTheme.typography.titleMedium)
-          Text(
-            "Posting to everyone in Royal",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
+      Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+        if (currentUser.isAdmin) {
+          LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+          ) {
+            items(CommonsViewModel.TOPICS) { itemTopic ->
+              FilterChip(
+                selected = draftTopic == itemTopic,
+                onClick = { draftTopic = itemTopic },
+                label = { Text("#$itemTopic", style = MaterialTheme.typography.labelSmall) },
+              )
+            }
+          }
+
+          Row(
+            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 10.dp, vertical = 8.dp),
+          ) {
+            Surface(
+              shape = RoundedCornerShape(24.dp),
+              color = if (isDarkTheme) Color(0xFF17212B) else Color(0xFFF2F3F5),
+              modifier = Modifier.weight(1f),
+            ) {
+              Box(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 16.dp, vertical = 12.dp),
+              ) {
+                if (draftText.isEmpty()) {
+                  Text(
+                    text = stringResource(R.string.feed_admin_input_hint),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+                BasicTextField(
+                  value = draftText,
+                  onValueChange = { if (it.length <= 500) draftText = it },
+                  textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                  ),
+                  cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                  maxLines = 5,
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("post_content_input"),
+                )
+              }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            val canSend = !isBusy && draftText.isNotBlank()
+            Surface(
+              shape = CircleShape,
+              color = if (canSend) TelegramCyan else MaterialTheme.colorScheme.surfaceVariant,
+              modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape),
+            ) {
+              IconButton(
+                onClick = {
+                  val message = draftText
+                  onCreateBroadcast(message, draftTopic) {
+                    draftText = ""
+                  }
+                },
+                enabled = canSend,
+                modifier = Modifier.testTag("publish_post_button"),
+              ) {
+                Icon(
+                  imageVector = Icons.AutoMirrored.Filled.Send,
+                  contentDescription = "Send broadcast",
+                  tint = if (canSend) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+            }
+          }
+        } else {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(54.dp)
+              .padding(horizontal = 16.dp)
+              .testTag("reader_channel_footer"),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Lock,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+              text = stringResource(R.string.feed_reader_footer),
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.Medium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
         }
-      }
-
-      Spacer(modifier = Modifier.height(16.dp))
-
-      OutlinedTextField(
-        value = content,
-        onValueChange = { if (it.length <= 500) content = it },
-        label = { Text("Your moment or update") },
-        supportingText = { Text("${content.length}/500") },
-        minLines = 4,
-        maxLines = 6,
-        modifier = Modifier
-          .fillMaxWidth()
-          .testTag("post_content_input"),
-      )
-
-      Spacer(modifier = Modifier.height(12.dp))
-      Text("Topic", style = MaterialTheme.typography.titleMedium)
-      Spacer(modifier = Modifier.height(8.dp))
-
-      FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        CommonsViewModel.TOPICS.forEach { itemTopic ->
-          FilterChip(
-            selected = topic == itemTopic,
-            onClick = { topic = itemTopic },
-            label = { Text(itemTopic) },
-          )
-        }
-      }
-
-      Spacer(modifier = Modifier.height(20.dp))
-
-      Button(
-        onClick = { onSubmit(content, topic) },
-        enabled = !isBusy && content.isNotBlank(),
-        modifier = Modifier
-          .fillMaxWidth()
-          .height(52.dp)
-          .testTag("publish_post_button"),
-      ) {
-        Text(if (isBusy) "Sharing..." else stringResource(R.string.share))
       }
     }
   }
