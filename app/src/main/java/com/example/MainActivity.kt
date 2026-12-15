@@ -88,6 +88,7 @@ import com.example.data.auth.signOutFromGoogle
 import com.example.data.local.SessionPreferences
 import com.example.data.media.AudioPlaybackState
 import com.example.data.media.RoyalSong
+import com.example.data.repository.AppUpdateInfo
 import com.example.data.repository.FeedPost
 import com.example.data.repository.MemberSummary
 import com.example.data.repository.StatusAuthorGroup
@@ -95,6 +96,7 @@ import com.example.data.repository.StatusItem
 import com.example.data.repository.UserProfile
 import com.example.ui.CommonsViewModel
 import com.example.ui.UiState
+import com.example.ui.components.AppUpdateSheet
 import com.example.ui.components.CreateStatusSheet
 import com.example.ui.components.MemberDetailSheet
 import com.example.ui.components.NowPlayingSheet
@@ -201,6 +203,7 @@ private fun SignedInShell(
   val songSearchQuery by viewModel.songSearchQuery.collectAsStateWithLifecycle()
   val favoriteSongIds by viewModel.favoriteSongIds.collectAsStateWithLifecycle()
   val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
+  val appUpdateInfo by viewModel.appUpdateInfo.collectAsStateWithLifecycle()
   val selectedTopic by viewModel.selectedTopic.collectAsStateWithLifecycle()
   val peopleQuery by viewModel.peopleQuery.collectAsStateWithLifecycle()
   val isBusy by viewModel.isBusy.collectAsStateWithLifecycle()
@@ -282,6 +285,7 @@ private fun SignedInShell(
           songSearchQuery = songSearchQuery,
           favoriteSongIds = favoriteSongIds,
           playbackState = playbackState,
+          appUpdateInfo = appUpdateInfo,
           selectedTopic = selectedTopic,
           peopleQuery = peopleQuery,
           isBusy = isBusy,
@@ -318,6 +322,7 @@ private fun TelegramShell(
   songSearchQuery: String,
   favoriteSongIds: Set<String>,
   playbackState: AudioPlaybackState,
+  appUpdateInfo: AppUpdateInfo?,
   selectedTopic: String,
   peopleQuery: String,
   isBusy: Boolean,
@@ -341,6 +346,8 @@ private fun TelegramShell(
   var showCreateStatusSheet by remember { mutableStateOf(false) }
   var startStatusWithPhoto by remember { mutableStateOf(false) }
   var showNowPlayingSheet by remember { mutableStateOf(false) }
+  var showAppUpdateSheet by remember { mutableStateOf(false) }
+  val hasAppUpdate = appUpdateInfo != null && appUpdateInfo.versionCode > BuildConfig.VERSION_CODE
 
   val myPosts by remember(currentUser.id) {
     viewModel.observePostsForMember(currentUser.id)
@@ -418,6 +425,25 @@ private fun TelegramShell(
     )
   }
 
+  if (showAppUpdateSheet) {
+    AppUpdateSheet(
+      latestAppUpdate = appUpdateInfo,
+      isAdmin = currentUser.isAdmin,
+      isBusy = isBusy,
+      onPublishUpdate = { code, name, notes, url ->
+        viewModel.publishAppUpdate(code, name, notes, url) {
+          showAppUpdateSheet = false
+        }
+      },
+      onClearUpdate = {
+        viewModel.clearAppUpdate {
+          showAppUpdateSheet = false
+        }
+      },
+      onDismiss = { showAppUpdateSheet = false },
+    )
+  }
+
   val navigateToRoute: (String) -> Unit = { route ->
     isSearchingChats = false
     if (route == ROUTE_CHATS) {
@@ -445,11 +471,17 @@ private fun TelegramShell(
         statusCount = statusGroups.size,
         songsCount = allSongs.size,
         memberCount = allMembers.size,
+        hasAppUpdate = hasAppUpdate,
+        currentVersionName = BuildConfig.VERSION_NAME,
         isDarkTheme = isDarkTheme,
         onToggleTheme = onToggleTheme,
         onNavigate = { target ->
           scope.launch { drawerState.close() }
           navigateToRoute(target)
+        },
+        onOpenAppUpdate = {
+          scope.launch { drawerState.close() }
+          showAppUpdateSheet = true
         },
         onSignOut = {
           scope.launch { drawerState.close() }
@@ -770,6 +802,7 @@ private fun TelegramShell(
               members = filteredMembers,
               currentUserId = currentUser.id,
               isChannelSelected = currentRoute == ROUTE_CHATS || currentRoute == ROUTE_CHANNEL,
+              latestAppUpdate = appUpdateInfo,
               onOpenChannel = { navigateToRoute(ROUTE_CHANNEL) },
               onSelectMember = { member -> inspectedMember = member },
               onOpenStatusViewer = { authorId -> viewerStartAuthorId = authorId },
@@ -777,6 +810,7 @@ private fun TelegramShell(
                 startStatusWithPhoto = false
                 showCreateStatusSheet = true
               },
+              onOpenAppUpdate = { showAppUpdateSheet = true },
               modifier = Modifier
                 .width(340.dp)
                 .fillMaxHeight(),
@@ -911,6 +945,7 @@ private fun TelegramShell(
                 members = filteredMembers,
                 currentUserId = currentUser.id,
                 isChannelSelected = false,
+                latestAppUpdate = appUpdateInfo,
                 onOpenChannel = { navigateToRoute(ROUTE_CHANNEL) },
                 onSelectMember = { member -> inspectedMember = member },
                 onOpenStatusViewer = { authorId -> viewerStartAuthorId = authorId },
@@ -918,6 +953,7 @@ private fun TelegramShell(
                   startStatusWithPhoto = false
                   showCreateStatusSheet = true
                 },
+                onOpenAppUpdate = { showAppUpdateSheet = true },
               )
             }
 

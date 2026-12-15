@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -35,11 +36,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
@@ -51,6 +54,7 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
@@ -70,6 +74,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -87,8 +92,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -96,10 +103,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.example.BuildConfig
 import com.example.data.media.AudioPlaybackState
 import com.example.data.media.RoyalSong
 import com.example.data.media.SongSource
 import com.example.data.media.StatusMediaHelper
+import com.example.data.repository.AppUpdateInfo
 import com.example.data.repository.StatusAuthorGroup
 import com.example.data.repository.StatusItem
 import com.example.data.repository.UserProfile
@@ -1206,6 +1215,311 @@ fun NowPlayingSheet(
               text = formatDurationClock(qSong.durationSec),
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppUpdateSheet(
+  latestAppUpdate: AppUpdateInfo?,
+  isAdmin: Boolean,
+  isBusy: Boolean,
+  onPublishUpdate: (
+    versionCode: Int,
+    versionName: String,
+    releaseNotes: String,
+    downloadUrl: String,
+  ) -> Unit,
+  onClearUpdate: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val context = LocalContext.current
+  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+  val currentVersionCode = BuildConfig.VERSION_CODE
+  val currentVersionName = BuildConfig.VERSION_NAME
+  val hasNewerUpdate = latestAppUpdate != null && latestAppUpdate.versionCode > currentVersionCode
+
+  var versionCodeText by remember(latestAppUpdate?.versionCode) {
+    mutableStateOf((latestAppUpdate?.versionCode ?: (currentVersionCode + 1)).toString())
+  }
+  var versionNameText by remember(latestAppUpdate?.versionName) {
+    mutableStateOf(latestAppUpdate?.versionName ?: "1.1")
+  }
+  var downloadUrlText by remember(latestAppUpdate?.downloadUrl) {
+    mutableStateOf(latestAppUpdate?.downloadUrl ?: "")
+  }
+  var releaseNotesText by remember(latestAppUpdate?.releaseNotes) {
+    mutableStateOf(latestAppUpdate?.releaseNotes ?: "")
+  }
+  var openLinkError by remember { mutableStateOf<String?>(null) }
+
+  val parsedVersionCode = versionCodeText.trim().toIntOrNull()
+  val cleanUrl = downloadUrlText.trim()
+  val isFormValid = !isBusy &&
+    parsedVersionCode != null &&
+    parsedVersionCode in 1..999_999 &&
+    versionNameText.trim().isNotBlank() &&
+    versionNameText.trim().length <= 32 &&
+    cleanUrl.length in 10..500 &&
+    cleanUrl.matches(Regex("^https?://.+"))
+
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = sheetState,
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp)
+        .padding(bottom = 24.dp)
+        .navigationBarsPadding(),
+    ) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+          shape = CircleShape,
+          color = TelegramSkyAccent.copy(alpha = 0.14f),
+          modifier = Modifier.size(44.dp),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = Icons.Filled.SystemUpdate,
+              contentDescription = null,
+              tint = TelegramSkyAccent,
+            )
+          }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+          Text(
+            text = "Royal App Update",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+          )
+          Text(
+            text = "Installed: v$currentVersionName (Build $currentVersionCode)",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(14.dp))
+
+      Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+          if (latestAppUpdate != null) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Text(
+                text = "Latest Release: v${latestAppUpdate.versionName}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+              )
+              Surface(
+                shape = RoundedCornerShape(50),
+                color = if (hasNewerUpdate) {
+                  TelegramSkyAccent.copy(alpha = 0.16f)
+                } else {
+                  Color(0xFF4CAF50).copy(alpha = 0.16f)
+                },
+              ) {
+                Text(
+                  text = if (hasNewerUpdate) "UPDATE AVAILABLE" else "UP TO DATE",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = if (hasNewerUpdate) TelegramSkyAccent else Color(0xFF2E7D32),
+                  fontWeight = FontWeight.Bold,
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+              }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+              text = "Build ${latestAppUpdate.versionCode}",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            if (latestAppUpdate.releaseNotes.isNotBlank()) {
+              Spacer(modifier = Modifier.height(10.dp))
+              Text(
+                text = latestAppUpdate.releaseNotes,
+                style = MaterialTheme.typography.bodyMedium,
+              )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+              onClick = {
+                openLinkError = null
+                runCatching {
+                  val intent = Intent(Intent.ACTION_VIEW, Uri.parse(latestAppUpdate.downloadUrl))
+                  context.startActivity(intent)
+                }.onFailure {
+                  openLinkError = "Could not open update link in browser."
+                }
+              },
+              colors = ButtonDefaults.buttonColors(
+                containerColor = TelegramSkyAccent,
+                contentColor = Color.White,
+              ),
+              shape = RoundedCornerShape(12.dp),
+              modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("download_app_update_button"),
+            ) {
+              Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(modifier = Modifier.width(8.dp))
+              Text(if (hasNewerUpdate) "Download Update (v${latestAppUpdate.versionName})" else "Open Download Link")
+            }
+
+            if (openLinkError != null) {
+              Spacer(modifier = Modifier.height(6.dp))
+              Text(
+                text = openLinkError.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+              )
+            }
+          } else {
+            Text(
+              text = "You're on the current Royal build (v$currentVersionName).",
+              style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+              text = if (isAdmin) {
+                "Publish a direct https:// APK link below to notify everyone inside Royal."
+              } else {
+                "When the Royal Admin posts a new APK release link, it will appear right here."
+              },
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+
+      if (isAdmin) {
+        Spacer(modifier = Modifier.height(18.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text(
+          text = "Publish Direct Update Link (Admin)",
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.Bold,
+        )
+        Text(
+          text = "Share your GitHub Releases / Drive APK link so every member sees an Update button in Royal.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          OutlinedTextField(
+            value = versionCodeText,
+            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) versionCodeText = it },
+            label = { Text("Version Code") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier
+              .weight(1f)
+              .testTag("update_version_code_input"),
+          )
+          OutlinedTextField(
+            value = versionNameText,
+            onValueChange = { if (it.length <= 32) versionNameText = it },
+            label = { Text("Version Name") },
+            singleLine = true,
+            modifier = Modifier
+              .weight(1f)
+              .testTag("update_version_name_input"),
+          )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedTextField(
+          value = downloadUrlText,
+          onValueChange = { if (it.length <= 500) downloadUrlText = it },
+          label = { Text("APK Download URL (https://...)") },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("update_download_url_input"),
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedTextField(
+          value = releaseNotesText,
+          onValueChange = { if (it.length <= 300) releaseNotesText = it },
+          label = { Text("What's New (optional)") },
+          maxLines = 3,
+          supportingText = { Text("${releaseNotesText.length}/300") },
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("update_release_notes_input"),
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+        Button(
+          onClick = {
+            val code = parsedVersionCode ?: return@Button
+            onPublishUpdate(code, versionNameText.trim(), releaseNotesText.trim(), cleanUrl)
+          },
+          enabled = isFormValid,
+          colors = ButtonDefaults.buttonColors(
+            containerColor = TelegramBlue,
+            contentColor = Color.White,
+          ),
+          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .testTag("publish_app_update_button"),
+        ) {
+          if (isBusy) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Publishing…")
+          } else {
+            Text("Publish Update to Everyone")
+          }
+        }
+
+        if (latestAppUpdate != null) {
+          Spacer(modifier = Modifier.height(6.dp))
+          TextButton(
+            onClick = onClearUpdate,
+            enabled = !isBusy,
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("clear_app_update_button"),
+          ) {
+            Text(
+              text = "Clear Update Notice",
+              color = MaterialTheme.colorScheme.error,
             )
           }
         }

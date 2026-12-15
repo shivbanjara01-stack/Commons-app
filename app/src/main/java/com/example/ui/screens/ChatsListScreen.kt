@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,6 +34,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
+import com.example.data.repository.AppUpdateInfo
 import com.example.data.repository.FeedPost
 import com.example.data.repository.MemberSummary
 import com.example.data.repository.StatusAuthorGroup
@@ -41,6 +44,7 @@ import com.example.ui.components.ProfileAvatar
 import com.example.ui.components.TelegramChannelAvatar
 import com.example.ui.components.TelegramStoriesStrip
 import com.example.ui.components.formatMessageClock
+import com.example.ui.theme.TelegramSkyAccent
 import com.example.ui.theme.TelegramVerifiedBlue
 
 @Composable
@@ -52,10 +56,12 @@ fun ChatsListScreen(
   members: List<MemberSummary>,
   currentUserId: String,
   isChannelSelected: Boolean,
+  latestAppUpdate: AppUpdateInfo? = null,
   onOpenChannel: () -> Unit,
   onSelectMember: (MemberSummary) -> Unit,
   onOpenStatusViewer: (authorId: String) -> Unit,
   onAddStatus: () -> Unit,
+  onOpenAppUpdate: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   LazyColumn(
@@ -73,6 +79,72 @@ fun ChatsListScreen(
         onAddStatusClick = onAddStatus,
         onOpenGroup = { group -> onOpenStatusViewer(group.authorId) },
       )
+    }
+
+    if (latestAppUpdate != null && latestAppUpdate.versionCode > BuildConfig.VERSION_CODE) {
+      item(key = "app_update_banner") {
+        Surface(
+          color = TelegramSkyAccent.copy(alpha = 0.12f),
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenAppUpdate)
+            .testTag("chats_update_banner"),
+        ) {
+          Column {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+              Surface(
+                shape = CircleShape,
+                color = TelegramSkyAccent,
+                modifier = Modifier.size(36.dp),
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Icon(
+                    imageVector = Icons.Filled.SystemUpdate,
+                    contentDescription = "Update available",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp),
+                  )
+                }
+              }
+              Spacer(modifier = Modifier.width(12.dp))
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = "Update Available · v${latestAppUpdate.versionName}",
+                  style = MaterialTheme.typography.titleSmall,
+                  fontWeight = FontWeight.Bold,
+                  color = TelegramSkyAccent,
+                )
+                Text(
+                  text = latestAppUpdate.releaseNotes.ifBlank { "Tap to download the latest Royal APK" },
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+              Spacer(modifier = Modifier.width(8.dp))
+              Surface(
+                shape = RoundedCornerShape(50),
+                color = TelegramSkyAccent,
+              ) {
+                Text(
+                  text = "Update",
+                  style = MaterialTheme.typography.labelMedium,
+                  color = Color.White,
+                  fontWeight = FontWeight.SemiBold,
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+              }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+          }
+        }
+      }
     }
 
     item(key = "pinned_royal_channel") {

@@ -452,3 +452,42 @@ test("Shared songs: only verified admin can add/delete songs; all members can re
   await assertFails(bobDb.collection("songs").doc("song_1").delete());
   await assertSucceeds(adminDb.collection("songs").doc("song_1").delete());
 });
+
+test("App update config: only verified admin can publish latest update link; all members can read", async () => {
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "bob@example.com",
+    email_verified: true,
+  }).firestore();
+
+  await assertFails(
+    bobDb.collection("app_config").doc("latest").set({
+      versionCode: 2,
+      versionName: "2.0",
+      releaseNotes: "Fake update",
+      downloadUrl: "https://example.com/fake.apk",
+      updatedByUid: BOB_UID,
+      audience: "everyone",
+      updatedAt: pastDate(),
+    })
+  );
+
+  await assertSucceeds(
+    adminDb.collection("app_config").doc("latest").set({
+      versionCode: 2,
+      versionName: "2.0",
+      releaseNotes: "Telegram UI, Status & All Songs",
+      downloadUrl: "https://github.com/example/royal/releases/latest",
+      updatedByUid: ADMIN_UID,
+      audience: "everyone",
+      updatedAt: pastDate(),
+    })
+  );
+
+  await assertSucceeds(bobDb.collection("app_config").where("audience", "==", "everyone").get());
+  await assertFails(bobDb.collection("app_config").doc("latest").delete());
+  await assertSucceeds(adminDb.collection("app_config").doc("latest").delete());
+});

@@ -16,6 +16,7 @@ import com.example.data.media.RoyalAudioPlayer
 import com.example.data.media.RoyalSong
 import com.example.data.media.SongSource
 import com.example.data.media.StatusMediaHelper
+import com.example.data.repository.AppUpdateInfo
 import com.example.data.repository.BroadcastDoc
 import com.example.data.repository.BroadcastLikeDoc
 import com.example.data.repository.CommonsRepository
@@ -388,6 +389,19 @@ class CommonsViewModel(
     initialValue = RoyalAudioPlayer.BUILTIN_SONGS,
   )
 
+  val appUpdateInfo: StateFlow<AppUpdateInfo?> = repository
+    .observeAppUpdateInfo(currentUserId)
+    .catch { error ->
+      val rootError = unwrapFirestoreErrorOrRethrow(error)
+      Log.w(TAG, "Error observing app update config", rootError)
+      emit(null)
+    }
+    .stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+      initialValue = null,
+    )
+
   fun observePostsForMember(memberId: String): Flow<List<FeedPost>> =
     allPostsState.map { state ->
       val list = (state as? UiState.Success)?.data.orEmpty()
@@ -646,6 +660,40 @@ class CommonsViewModel(
         _snackbarMessage.value = "Song removed"
       }.onFailure { err ->
         _snackbarMessage.value = err.message ?: "Could not remove song"
+      }
+    }
+  }
+
+  fun publishAppUpdate(
+    versionCode: Int,
+    versionName: String,
+    releaseNotes: String,
+    downloadUrl: String,
+    onDone: () -> Unit,
+  ) {
+    viewModelScope.launch {
+      _isBusy.value = true
+      val result = repository.publishAppUpdate(versionCode, versionName, releaseNotes, downloadUrl)
+      _isBusy.value = false
+      result.onSuccess {
+        _snackbarMessage.value = "App update link published to everyone"
+        onDone()
+      }.onFailure { err ->
+        _snackbarMessage.value = err.message ?: "Could not publish app update"
+      }
+    }
+  }
+
+  fun clearAppUpdate(onDone: () -> Unit) {
+    viewModelScope.launch {
+      _isBusy.value = true
+      val result = repository.clearAppUpdate()
+      _isBusy.value = false
+      result.onSuccess {
+        _snackbarMessage.value = "Update notice cleared"
+        onDone()
+      }.onFailure { err ->
+        _snackbarMessage.value = err.message ?: "Could not clear update notice"
       }
     }
   }

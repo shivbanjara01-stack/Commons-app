@@ -201,6 +201,27 @@ data class StatusAuthorGroup(
   val latestCreatedAt: Long,
 )
 
+@Keep
+@IgnoreExtraProperties
+data class AppUpdateConfigDoc(
+  @DocumentId val id: String = "",
+  val versionCode: Long = 1L,
+  val versionName: String = "1.0",
+  val releaseNotes: String = "",
+  val downloadUrl: String = "",
+  val updatedByUid: String = "",
+  val audience: String = "everyone",
+  val updatedAt: Timestamp? = null,
+)
+
+data class AppUpdateInfo(
+  val versionCode: Int,
+  val versionName: String,
+  val releaseNotes: String,
+  val downloadUrl: String,
+  val updatedAt: Long,
+)
+
 class CommonsRepository(
   private val appContext: Context,
   private val db: FirebaseFirestore,
@@ -835,6 +856,101 @@ class CommonsRepository(
       requireUserId()
       require(songId.isNotBlank()) { "Song ID cannot be blank." }
       db.collection("songs").document(songId).delete().await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.DELETE, docPath)
+      Result.failure(e)
+    }
+  }
+
+  fun observeAppUpdateInfo(currentUserId: String): Flow<AppUpdateInfo?> = flow {
+    val path = "app_config"
+    emitAll(
+      db.collection(path)
+        .whereEqualTo("audience", "everyone")
+        .snapshots()
+        .map { snapshot ->
+          snapshot.toObjects(AppUpdateConfigDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            .firstOrNull { it.id == "latest" }
+            ?.let { doc ->
+              AppUpdateInfo(
+                versionCode = doc.versionCode.toInt().coerceAtLeast(1),
+                versionName = doc.versionName,
+                releaseNotes = doc.releaseNotes,
+                downloadUrl = doc.downloadUrl,
+                updatedAt = doc.updatedAt?.toDate()?.time ?: System.currentTimeMillis(),
+              )
+            }
+        }
+        .catch { error ->
+          val firestoreError = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+          if (firestoreError == null && error is CancellationException) throw error
+          val ex = firestoreError ?: (error as? Exception)
+          if (ex != null && auth.currentUser?.uid == currentUserId) {
+            handleFirestoreError(ex, OperationType.LIST, path)
+          }
+          throw error
+        }
+    )
+  }
+
+  suspend fun publishAppUpdate(
+    versionCode: Int,
+    versionName: String,
+    releaseNotes: String,
+    downloadUrl: String,
+  ): Result<Unit> {
+    val cleanVersionName = versionName.trim()
+    val cleanNotes = releaseNotes.trim().take(300)
+    val cleanUrl = downloadUrl.trim()
+    if (versionCode < 1 || versionCode > 999_999) {
+      return Result.failure(IllegalArgumentException("Version code must be between 1 and 999999."))
+    }
+    if (cleanVersionName.isBlank() || cleanVersionName.length > 32) {
+      return Result.failure(IllegalArgumentException("Version name must be 1-32 characters."))
+    }
+    if (!cleanUrl.matches(Regex("^https?://.+")) || cleanUrl.length > 500) {
+      return Result.failure(IllegalArgumentException("Enter a valid http:// or https:// download URL."))
+    }
+    if (!isCurrentUserVerifiedAdmin()) {
+      return Result.failure(IllegalStateException("Only the Royal Admin can publish app updates."))
+    }
+
+    val docPath = "app_config/latest"
+    return try {
+      val uid = requireUserId()
+      db.collection("app_config").document("latest").set(
+        mapOf(
+          "versionCode" to versionCode,
+          "versionName" to cleanVersionName,
+          "releaseNotes" to cleanNotes,
+          "downloadUrl" to cleanUrl,
+          "updatedByUid" to uid,
+          "audience" to "everyone",
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+      ).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.WRITE, docPath)
+      Result.failure(e)
+    }
+  }
+
+  suspend fun clearAppUpdate(): Result<Unit> {
+    if (!isCurrentUserVerifiedAdmin()) {
+      return Result.failure(IllegalStateException("Only the Royal Admin can remove update info."))
+    }
+    val docPath = "app_config/latest"
+    return try {
+      requireUserId()
+      db.collection("app_config").document("latest").delete().await()
       Result.success(Unit)
     } catch (e: CancellationException) {
       throw e

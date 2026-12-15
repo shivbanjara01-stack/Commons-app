@@ -363,6 +363,52 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AppUpdateConfig": {
+      "title": "AppUpdateConfig",
+      "description": "Admin-managed app version and direct download link visible to all signed-in Royal users.",
+      "type": "object",
+      "properties": {
+        "versionCode": {
+          "type": "integer",
+          "description": "Latest Android versionCode."
+        },
+        "versionName": {
+          "type": "string",
+          "description": "Latest human-readable version name (e.g. 1.1)."
+        },
+        "releaseNotes": {
+          "type": "string",
+          "description": "Short summary of what changed in the update."
+        },
+        "downloadUrl": {
+          "type": "string",
+          "description": "Direct HTTPS download URL for the updated APK/release."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Admin Firebase UID."
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["everyone"],
+          "description": "Open delivery marker."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "versionCode",
+        "versionName",
+        "releaseNotes",
+        "downloadUrl",
+        "updatedByUid",
+        "audience",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -393,6 +439,10 @@
     "/songs/{songId}": {
       "schema": { "$ref": "#/entities/SharedSong" },
       "description": "Admin-shared songs playable by all signed-in Royal members."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppUpdateConfig" },
+      "description": "Admin-managed latest app version and direct update link."
     }
   }
 }

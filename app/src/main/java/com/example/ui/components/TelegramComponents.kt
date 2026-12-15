@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.HorizontalDivider
@@ -399,9 +400,12 @@ fun TelegramDrawerContent(
   statusCount: Int,
   songsCount: Int,
   memberCount: Int,
+  hasAppUpdate: Boolean = false,
+  currentVersionName: String = "1.0",
   isDarkTheme: Boolean,
   onToggleTheme: () -> Unit,
   onNavigate: (String) -> Unit,
+  onOpenAppUpdate: () -> Unit = {},
   onSignOut: () -> Unit,
 ) {
   val headerBg = if (isDarkTheme) TelegramNightHeader else TelegramBlue
@@ -514,6 +518,13 @@ fun TelegramDrawerContent(
         selected = currentRoute == "profile",
         badgeText = null,
         onClick = { onNavigate("profile") },
+      )
+      DrawerNavRow(
+        label = "App Update",
+        icon = Icons.Filled.SystemUpdate,
+        selected = false,
+        badgeText = if (hasAppUpdate) "NEW" else "v$currentVersionName",
+        onClick = onOpenAppUpdate,
       )
 
       Spacer(modifier = Modifier.height(8.dp))
